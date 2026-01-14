@@ -1,39 +1,30 @@
 # Developer Context: Drive to Gmail Attachment Extension
 
-This file provides critical context for future AI agents or developers working on this codebase.
-
 ## 🎯 Project Purpose
 A Chrome Extension that allows users to right-click a file in Google Drive and instantly create a Gmail draft with that file attached.
 
-## 🏗 Architecture & Key Decisions
+## 🏗 Architecture & Key Decisions (Popup Approach)
 
-### 1. Secrets Management (Build-Time Injection)
-- **Constraint:** Chrome Extension manifests are static and cannot read environment variables.
-- **Solution:** We use a `manifest.template.json` file. The actual `manifest.json` is generated locally by `build.py` which pulls the `GOOGLE_CLIENT_ID` from a local-only `.env` file.
-- **Rule:** Never edit `manifest.json` directly; edit the template. Never commit `.env` or `manifest.json`.
+### 1. The "Clean Popup" Strategy
+- **Mechanism:** The extension opens a dedicated Chrome popup window (`type: "popup"`) for the Gmail draft. 
+- **Flagging:** A custom `ext=1` query parameter is added to the Gmail URL.
+- **UI Isolation:** `content_script.js` detects this flag and injects aggressive CSS to hide all Gmail "shell" elements (sidebar, header, search), forcing the compose window to occupy 100% of the popup area.
 
-### 2. File Detection Strategy
-- **Constraint:** Google Drive's UI is a complex Single Page App (SPA). Standard link capturing is unreliable.
-- **Solution:** The extension uses `chrome.scripting.executeScript` to inject `findSelectedFileIdInDom()` into the active tab. It looks for `aria-selected="true"` elements and extracts IDs from `data-id` attributes or child links.
+### 2. Auto-Close Logic
+- **Detection:** `content_script.js` uses a `MutationObserver` and periodic polling to watch for the "Message sent" snackbar or the disappearance of the compose dialog.
+- **Action:** Triggers `window.close()` once the message is successfully sent or discarded.
 
-### 3. Gmail Deep-Linking
-- **Challenge:** Gmail's internal routing is brittle. Using `?compose=ID` often causes a persistent "Loading..." hang or reloads the entire application.
-- **Solution:** We currently use the native hash route: `https://mail.google.com/mail/u/0/#drafts/${messageId}`. 
-- **Tab Re-use:** The extension searches for an existing Gmail tab using `chrome.tabs.query`. If found, it updates that tab to the draft URL instead of opening a new one.
+### 3. Deep-Linking & Fallbacks
+- **Primary Route:** `https://mail.google.com/mail/u/0/?ext=1#inbox?compose=${messageId}`.
+- **Auto-Clicker:** If Gmail loads the inbox list instead of the compose overlay, the content script automatically finds the row with the matching legacy message ID and clicks it.
 
-### 4. Binary vs. Google Doc Handling
-- **Binary Files:** Fetched via Drive API (`alt=media`), converted to Base64, and wrapped in a multipart MIME message for the Gmail API.
-- **Google Docs/Sheets/Slides:** These cannot be "downloaded" as binary without an export step. Currently, the extension generates a shared link in the email body for these types.
-
-## ⚠️ Known Constraints
-- **The "Shift + Right-Click" Rule:** Google Drive overrides the standard browser context menu. For this extension's menu item to appear, users **must** hold `Shift` while right-clicking.
-- **Permissions:** `host_permissions` must include `https://mail.google.com/*` to allow the extension to query and update existing Gmail tabs.
+### 4. Secrets Management
+- Same as master: Use `manifest.template.json` + `.env` + `build.py`.
 
 ## 🛠 Useful Commands
-- `python3 build.py`: Regenerates `manifest.json` from the template.
-- `chrome://extensions` -> **Reload**: Must be done after every `background.js` change or manifest regeneration.
+- `python3 build.py`: Regenerates `manifest.json`.
+- `git checkout alternative-approach`: The branch containing this popup-based UI.
 
 ## 🚀 Potential Next Steps
-- Implement "Export and Attach" for Google Docs (e.g., automatically convert a Doc to PDF before attaching).
-- Explore using a Content Script to inject the menu item directly into Google Drive's custom context menu (complex DOM manipulation).
+- Implement "Export and Attach" for Google Docs.
 - Add support for multiple file selections.

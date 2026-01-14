@@ -66,7 +66,9 @@ function extractFileId(url) {
 
 async function openGmailDraft(draftData) {
   const messageId = draftData.message.id;
-  const composeUrl = `https://mail.google.com/mail/u/0/#drafts/${messageId}?ext=1`;
+  // Move ext=1 to the query string (before the hash) for better detection.
+  // Use #inbox?compose=ID which is Gmail's most standard way to trigger an overlay.
+  const composeUrl = `https://mail.google.com/mail/u/0/?ext=1#inbox?compose=${messageId}`;
   
   console.log("Creating popup window for URL:", composeUrl);
   
@@ -79,9 +81,6 @@ async function openGmailDraft(draftData) {
   }, (window) => {
     if (chrome.runtime.lastError) {
       console.error("Popup creation failed:", chrome.runtime.lastError.message);
-      showNotification("Error", "Failed to open Gmail popup: " + chrome.runtime.lastError.message);
-    } else {
-      console.log("Popup window created:", window.id);
     }
   });
 }
