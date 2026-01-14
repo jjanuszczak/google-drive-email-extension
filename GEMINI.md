@@ -22,9 +22,27 @@ A Chrome Extension that allows users to right-click a file in Google Drive and i
 - Same as master: Use `manifest.template.json` + `.env` + `build.py`.
 
 ## 🛠 Useful Commands
+
 - `python3 build.py`: Regenerates `manifest.json`.
-- `git checkout alternative-approach`: The branch containing this popup-based UI.
+
+
+
+## 🔍 Troubleshooting & Debugging (Agent Notes)
+
+- **The "Loading..." Hang:** Gmail's internal router often hangs when deep-linking directly to `#compose`. The current fix is to use the `?ext=1` query param to force a fresh page context and the native `#inbox?compose=ID` hash.
+
+- **Selector Fragility:** Gmail's CSS classes (like `.AD`, `.aeN`) are generated and can change. If the UI cleanup stops working, the next agent should inspect the Gmail DOM to see if these classes have been updated.
+
+- **Race Conditions:** Gmail is a massive SPA. The `MutationObserver` + `setInterval` combination in `content_script.js` is intentional to catch elements that load asynchronously or behind "Loading" overlays.
+
+- **ID Types:** We found that the `message.id` (legacy hex ID) is more reliable for URL routing than the newer `draft.id`.
+
+
 
 ## 🚀 Potential Next Steps
-- Implement "Export and Attach" for Google Docs.
+
+- Implement "Export and Attach" for Google Docs (convert to PDF via Drive API).
+
 - Add support for multiple file selections.
+
+- Add a "Progress Bar" in the popup for large file uploads.
