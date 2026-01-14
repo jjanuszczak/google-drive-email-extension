@@ -66,19 +66,17 @@ function extractFileId(url) {
 
 async function openGmailDraft(draftData) {
   const messageId = draftData.message.id;
-  // This is the native URL Gmail uses when you click a draft in the list.
-  // It opens the draft in full-screen edit mode, which is very stable.
-  const composeUrl = `https://mail.google.com/mail/u/0/#drafts/${messageId}`;
+  // Use a special hash parameter 'ext=1' so our content script knows to clean the UI.
+  // We use the native #drafts/ID route which is the most reliable for loading drafts.
+  const composeUrl = `https://mail.google.com/mail/u/0/#drafts/${messageId}?ext=1`;
   
-  const tabs = await chrome.tabs.query({ url: "*://mail.google.com/*" });
-  
-  if (tabs.length > 0) {
-    const tab = tabs[0];
-    chrome.tabs.update(tab.id, { url: composeUrl, active: true });
-    chrome.windows.update(tab.windowId, { focused: true });
-  } else {
-    chrome.tabs.create({ url: composeUrl });
-  }
+  chrome.windows.create({
+    url: composeUrl,
+    type: "popup",
+    width: 900,
+    height: 800,
+    focused: true
+  });
 }
 
 async function createGmailDraft(fileId) {
