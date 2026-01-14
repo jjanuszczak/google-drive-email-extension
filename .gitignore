@@ -1,0 +1,9 @@
+# Chrome Extension Secrets
+manifest.json
+.env
+
+# MacOS
+.DS_Store
+
+# Icons
+# icons/ # Keep icons in repo
