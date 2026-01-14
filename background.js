@@ -66,9 +66,9 @@ function extractFileId(url) {
 
 async function openGmailDraft(draftData) {
   const messageId = draftData.message.id;
-  // Use a special hash parameter 'ext=1' so our content script knows to clean the UI.
-  // We use the native #drafts/ID route which is the most reliable for loading drafts.
   const composeUrl = `https://mail.google.com/mail/u/0/#drafts/${messageId}?ext=1`;
+  
+  console.log("Creating popup window for URL:", composeUrl);
   
   chrome.windows.create({
     url: composeUrl,
@@ -76,6 +76,13 @@ async function openGmailDraft(draftData) {
     width: 900,
     height: 800,
     focused: true
+  }, (window) => {
+    if (chrome.runtime.lastError) {
+      console.error("Popup creation failed:", chrome.runtime.lastError.message);
+      showNotification("Error", "Failed to open Gmail popup: " + chrome.runtime.lastError.message);
+    } else {
+      console.log("Popup window created:", window.id);
+    }
   });
 }
 
